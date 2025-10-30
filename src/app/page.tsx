@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -25,7 +26,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { MarsGateLogo } from "@/components/icons/mars-gate-logo";
 import {
   AlertCircle,
   ArrowRight,
@@ -90,12 +90,12 @@ const GateVisualization = ({
       case "READY_FOR_KEY":
         return "hsl(var(--accent))";
       default:
-        return "hsl(var(--muted))";
+        return "hsl(var(--background))";
     }
   }, [state]);
 
   return (
-    <div className="relative w-64 h-64 md:w-96 md:h-96">
+    <div className="relative w-[500px] h-[500px]">
       <motion.div
         className={cn(
           "w-full h-full transition-transform duration-[3000ms] ease-in-out",
@@ -104,87 +104,128 @@ const GateVisualization = ({
         style={{ transform: `rotate(${rotation}deg)` }}
       >
         <svg
-          viewBox="0 0 200 200"
+          viewBox="0 0 400 400"
           className="w-full h-full"
           style={{ "--glow-color": glowColor } as React.CSSProperties}
         >
           <defs>
-            <filter id="glow">
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="8" result="coloredBlur" />
+              <feMerge>
+                <feMergeNode in="coloredBlur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+             <filter id="inner-glow">
               <feDropShadow
                 dx="0"
                 dy="0"
-                stdDeviation="3.5"
+                stdDeviation="5"
                 floodColor="var(--glow-color)"
               />
             </filter>
+            <radialGradient id="grad-active" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="hsl(var(--background))" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="grad-ready" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="hsl(var(--background))" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="grad-error" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="hsl(var(--destructive))" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="hsl(var(--background))" stopOpacity="0" />
+            </radialGradient>
           </defs>
-          {/* Outer Ring */}
-          <circle
-            cx="100"
-            cy="100"
-            r="90"
-            fill="none"
-            stroke="hsl(var(--border))"
-            strokeWidth="2"
-          />
-          {/* Middle Ring */}
-          <circle
-            cx="100"
-            cy="100"
-            r="60"
-            fill="none"
-            stroke="hsl(var(--border))"
-            strokeOpacity="0.5"
-            strokeWidth="1"
-            strokeDasharray="4 4"
-            className={cn(isSpinning && "animate-spin-slow")}
-          />
-          {/* Inner Core */}
-          <circle
-            cx="100"
-            cy="100"
-            r="40"
-            fill="hsl(var(--background))"
-            stroke="hsl(var(--foreground))"
-            strokeWidth="2"
-            className="transition-all"
-            filter="url(#glow)"
-          />
-          {/* Artifact Vector */}
-          <line
-            x1="100"
-            y1="60"
-            x2="100"
-            y2="10"
-            stroke={isActive ? "hsl(var(--primary))" : "hsl(var(--accent))"}
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-           <circle cx="100" cy="10" r="4" fill={isActive ? "hsl(var(--primary))" : "hsl(var(--accent))"} />
+          
+          {/* Background Glow */}
+           <circle cx="200" cy="200" r="190" fill="none" stroke="var(--glow-color)" strokeWidth="2" strokeOpacity="0.5" filter="url(#glow)"/>
 
-          {/* Glyphs */}
-          {[...Array(12)].map((_, i) => (
-            <text
-              key={i}
-              x="100"
-              y="22"
-              fill="hsl(var(--muted-foreground))"
-              fontSize="8"
-              textAnchor="middle"
-              transform={`rotate(${i * 30}, 100, 100)`}
-              className="font-headline"
-            >
-              {String.fromCharCode(65 + i)}
-            </text>
+          {/* Concentric Rings */}
+          <circle cx="200" cy="200" r="190" fill="none" stroke="hsl(var(--border))" strokeWidth="1" />
+          <circle cx="200" cy="200" r="180" fill="none" stroke="hsl(var(--border))" strokeWidth="1" strokeOpacity="0.3" />
+          
+          {/* Rotating Glyphs */}
+           <motion.g animate={{ rotate: isSpinning ? 360 : 0 }} transition={{ duration: 10, repeat: Infinity, ease: "linear" }}>
+              {[...Array(36)].map((_, i) => (
+                <text
+                  key={`glyph-outer-${i}`}
+                  x="200"
+                  y="35"
+                  fill="hsl(var(--muted-foreground))"
+                  fontSize="10"
+                  textAnchor="middle"
+                  transform={`rotate(${i * 10}, 200, 200)`}
+                  className="font-mono"
+                >
+                  {String.fromCharCode(48 + (i%10))}
+                </text>
+              ))}
+           </motion.g>
+           <motion.g animate={{ rotate: isSpinning ? -360 : 0 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }}>
+              {[...Array(24)].map((_, i) => (
+                <text
+                  key={`glyph-inner-${i}`}
+                  x="200"
+                  y="85"
+                  fill="hsl(var(--muted-foreground))"
+                  fontSize="12"
+                  textAnchor="middle"
+                  transform={`rotate(${i * 15}, 200, 200)`}
+                  className="font-headline"
+                >
+                  {String.fromCharCode(65 + (i%26))}
+                </text>
+              ))}
+            </motion.g>
+
+          {/* Central Core */}
+          <circle cx="200" cy="200" r="100" fill="hsl(var(--background))" stroke="hsl(var(--border))" strokeWidth="2"/>
+           <circle 
+              cx="200" cy="200" r="100" 
+              fill={
+                state === 'ACTIVE' ? "url(#grad-active)" : 
+                state === 'READY_FOR_KEY' ? "url(#grad-ready)" :
+                state === 'ERROR' ? "url(#grad-error)" :
+                "transparent"
+              }
+              className="transition-all duration-500"
+           />
+           <circle cx="200" cy="200" r="70" fill="none" stroke="hsl(var(--border))" strokeWidth="1" strokeDasharray="5 5" className={cn(isSpinning && "animate-spin-slow")} />
+           <circle cx="200" cy="200" r="40" fill="hsl(var(--background))" stroke="hsl(var(--foreground))" strokeWidth="1.5" filter="url(#inner-glow)"/>
+
+
+          {/* Main structure */}
+           {[...Array(8)].map((_, i) => (
+            <g key={i} transform={`rotate(${i * 45}, 200, 200)`}>
+              <path d="M 200 100 L 200 20" stroke="hsl(var(--border))" strokeWidth="3" />
+              <path d="M 200 180 L 200 190" stroke="hsl(var(--border))" strokeWidth="5" />
+               <circle cx="200" cy="150" r="5" fill="hsl(var(--muted))" />
+            </g>
           ))}
+            {/* Active State Indicator */}
+            <AnimatePresence>
+            {isActive && (
+                <motion.path
+                d="M150 200 a 50 50 0 1 1 100 0 a 50 50 0 1 1 -100 0"
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeWidth="4"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                exit={{ pathLength: 0, opacity: 0 }}
+                transition={{ duration: 1.5, ease: "easeInOut" }}
+                />
+            )}
+            </AnimatePresence>
         </svg>
       </motion.div>
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         {state === "LOCKED" && (
-          <LockKeyhole className="w-16 h-16 text-muted-foreground" />
+          <LockKeyhole className="w-24 h-24 text-muted-foreground/50" />
         )}
-        {isError && <ShieldOff className="w-16 h-16 text-destructive" />}
-        {isActive && <ShieldCheck className="w-16 h-16 text-primary" />}
+        {isError && <ShieldOff className="w-24 h-24 text-destructive" />}
+        {isActive && <ShieldCheck className="w-24 h-24 text-primary" />}
       </div>
     </div>
   );
@@ -247,7 +288,7 @@ const statusInfo: Record<
 const GateStatus = ({ state }: { state: GateState }) => {
   const { icon, title, description, colorClass } = statusInfo[state];
   return (
-    <Card>
+    <Card className="w-full max-w-md bg-background/80 backdrop-blur-sm">
       <CardHeader>
         <CardDescription>System Status</CardDescription>
         <CardTitle className={cn("flex items-center gap-2", colorClass)}>
@@ -354,136 +395,154 @@ export default function MarsGatePage() {
     toast({ title: "System Logged Out", description: "Securely disconnected from the gate network." });
   };
   
-  if (gateState === "LOGIN") {
-    return (
-      <main className="flex items-center justify-center min-h-screen p-4 bg-background font-headline">
-        <Card className="w-full max-w-md">
-          <CardHeader className="items-center text-center">
-            <MarsGateLogo className="w-16 h-16 mb-4 text-accent" />
-            <CardTitle className="text-2xl font-bold font-headline tracking-wider">
-              DAVIDGOMADZA MARS GATE
-            </CardTitle>
-            <CardDescription>Restricted Access Terminal</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...loginForm}>
-              <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-                <FormField
-                  control={loginForm.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Operator ID</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., davidgomadza" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={loginForm.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Access Key</FormLabel>
-                      <FormControl>
-                        <Input type="password" placeholder="••••••••••••••" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full" disabled={loginForm.formState.isSubmitting}>
-                  Authenticate <ArrowRight className="ml-2" />
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
-      </main>
-    );
+  const renderContent = () => {
+    switch(gateState) {
+        case "LOGIN":
+            return (
+                <Card className="w-full max-w-md bg-background/80 backdrop-blur-sm">
+                <CardHeader className="items-center text-center">
+                    <CardTitle className="text-3xl font-bold font-headline tracking-wider">
+                    DAVIDGOMADZA MARS GATE
+                    </CardTitle>
+                    <CardDescription>Restricted Access Terminal</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form {...loginForm}>
+                    <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                        <FormField
+                        control={loginForm.control}
+                        name="username"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Operator ID</FormLabel>
+                            <FormControl>
+                                <Input placeholder="e.g., davidgomadza" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                        <FormField
+                        control={loginForm.control}
+                        name="password"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Access Key</FormLabel>
+                            <FormControl>
+                                <Input type="password" placeholder="••••••••••••••" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                        <Button type="submit" className="w-full" disabled={loginForm.formState.isSubmitting}>
+                        Authenticate <ArrowRight className="ml-2" />
+                        </Button>
+                    </form>
+                    </Form>
+                </CardContent>
+                </Card>
+            );
+        default:
+            return (
+                <div className="flex flex-col items-center gap-8 w-full max-w-md">
+                    <GateStatus state={gateState} />
+                    <Card className={cn("w-full bg-background/80 backdrop-blur-sm", gateState !== 'LOCKED' && 'opacity-50 pointer-events-none')}>
+                        <CardHeader>
+                        <CardTitle>1. Set Orientation</CardTitle>
+                        <CardDescription>Input target coordinates to align the gate.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                        <Form {...orientationForm}>
+                            <form onSubmit={orientationForm.handleSubmit(onOrientationSubmit)} className="space-y-4">
+                            <FormField
+                                control={orientationForm.control}
+                                name="coordinates"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                    <Input placeholder="Gate 0008367..." {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <Button type="submit" className="w-full" disabled={gateState !== 'LOCKED'}>
+                                <RotateCw className="mr-2" /> Set Orientation
+                            </Button>
+                            </form>
+                        </Form>
+                        </CardContent>
+                    </Card>
+
+                    <Card className={cn("w-full bg-background/80 backdrop-blur-sm", gateState !== 'READY_FOR_KEY' && 'opacity-50 pointer-events-none')}>
+                        <CardHeader>
+                        <CardTitle>2. Activate Platform</CardTitle>
+                        <CardDescription>Insert magnetic key to engage the platform.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                        <Form {...keyForm}>
+                            <form onSubmit={keyForm.handleSubmit(onKeySubmit)} className="space-y-4">
+                            <FormField
+                                control={keyForm.control}
+                                name="magneticKey"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                    <Input type="password" placeholder="Magnetic Key Signature" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <Button variant="default" type="submit" className="w-full" disabled={gateState !== 'READY_FOR_KEY'}>
+                                Activate
+                            </Button>
+                            </form>
+                        </Form>
+                        </CardContent>
+                    </Card>
+                </div>
+            )
+    }
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <header className="p-4 flex justify-between items-center border-b">
-        <div className="flex items-center gap-3">
-          <MarsGateLogo className="w-8 h-8 text-accent" />
-          <h1 className="text-xl font-bold font-headline tracking-wider">MARS GATE CONTROL</h1>
+    <main className="min-h-screen bg-background text-foreground font-body relative flex items-center justify-center p-4 overflow-hidden">
+        <div className="absolute inset-0 z-0">
+            <GateVisualization state={gateState} rotation={gateRotation} />
         </div>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-muted-foreground">Operator: <span className="font-bold text-foreground">{username}</span></span>
-          <Button variant="ghost" size="sm" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" /> Logout
-          </Button>
-        </div>
-      </header>
-
-      <div className="grid md:grid-cols-3 gap-8 p-8">
-        <div className="md:col-span-2 flex flex-col items-center justify-center space-y-8">
-          <GateVisualization state={gateState} rotation={gateRotation} />
-          <GateStatus state={gateState} />
-        </div>
-
-        <div className="md:col-span-1 space-y-8">
-          <Card className={cn(gateState !== 'LOCKED' && 'opacity-50 pointer-events-none')}>
-            <CardHeader>
-              <CardTitle>1. Set Orientation</CardTitle>
-              <CardDescription>Input target coordinates to align the gate.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...orientationForm}>
-                <form onSubmit={orientationForm.handleSubmit(onOrientationSubmit)} className="space-y-4">
-                  <FormField
-                    control={orientationForm.control}
-                    name="coordinates"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input placeholder="Gate 0008367..." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button type="submit" className="w-full" disabled={gateState !== 'LOCKED'}>
-                    <RotateCw className="mr-2" /> Set Orientation
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-
-          <Card className={cn(gateState !== 'READY_FOR_KEY' && 'opacity-50 pointer-events-none')}>
-            <CardHeader>
-              <CardTitle>2. Activate Platform</CardTitle>
-              <CardDescription>Insert magnetic key to engage the platform.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...keyForm}>
-                <form onSubmit={keyForm.handleSubmit(onKeySubmit)} className="space-y-4">
-                  <FormField
-                    control={keyForm.control}
-                    name="magneticKey"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input type="password" placeholder="Magnetic Key Signature" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button variant="primary" type="submit" className="w-full" disabled={gateState !== 'READY_FOR_KEY'}>
-                    Activate
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+        
+        <AnimatePresence>
+            <motion.div 
+                key={gateState}
+                className="z-10 w-full"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.5 }}
+            >
+                <div className="flex justify-center">
+                    {renderContent()}
+                </div>
+            </motion.div>
+        </AnimatePresence>
+        
+        {gateState !== 'LOGIN' && (
+             <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-20">
+                <div className="flex items-center gap-3">
+                <h1 className="text-xl font-bold font-headline tracking-wider text-white">MARS GATE CONTROL</h1>
+                </div>
+                <div className="flex items-center gap-4">
+                <span className="text-sm text-muted-foreground">Operator: <span className="font-bold text-white">{username}</span></span>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" /> Logout
+                </Button>
+                </div>
+            </header>
+        )}
     </main>
   );
 }
+
+    
